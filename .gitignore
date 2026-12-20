@@ -1,0 +1,10 @@
+config.toml
+.env
+deploy/.env
+.venv/
+storage/
+assets/bgm/*
+!assets/bgm/.gitkeep
+policies/.snapshots/
+__pycache__/
+*.pyc
