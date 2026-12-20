@@ -1,0 +1,53 @@
+# Copy thành config.toml. Khoá API nên đặt bằng biến môi trường:
+#   ANTHROPIC_API_KEY, PEXELS_API_KEY, TTS_TOKEN
+
+[llm]
+model = "claude-sonnet-5-5"
+max_retries = 5
+
+[tts]
+provider = "stub"          # stub | edge | vieneu | http
+voice = "vi-VN-HoaiMyNeural"   # chỉ dùng cho edge/http
+rate = "+0%"
+# provider = "vieneu": gọi VieNeu-TTS server.py trên VPS (POST /tts, form-urlencoded: text, voice)
+vieneu_url = "http://127.0.0.1:8090"
+vieneu_voice = "Phạm Tuyên"  # id giọng, lấy từ GET /voices (có dấu/khoảng trắng đều được). Trống = mặc định của server
+# provider = "http": POST JSON {"text","voice"} tới url — chung chung, sửa trong adapters/tts.py nếu gateway khác
+url = ""
+
+[materials]
+provider = "placeholder"   # placeholder | pexels | flowbridge (stub)
+orientation = "portrait"
+min_side = 480
+max_clip_seconds = 4.0
+
+[render]
+width = 1080
+height = 1920
+fps = 30
+font = "DejaVu Sans"       # cần font có dấu tiếng Việt; thêm file vào assets/fonts
+font_size = 62
+wrap_chars = 24
+margin_v = 260             # chừa vùng UI của TikTok/Reels ở đáy
+voice_volume = 1.0
+bgm_volume = 0.12
+bgm_fade_seconds = 3
+crf = 20
+
+[flowbridge]
+# Dùng khi materials.provider = "flowbridge": Flow chỉ cho HÌNH, giọng vẫn là TTS (VieNeu).
+# Transport tới extension CHƯA nối — xem engine/adapters/flowbridge.py.
+clip_seconds = 8           # độ dài một clip Flow (render sẽ cắt/lặp cho vừa từng đoạn lời)
+aspect = "9:16"
+retries = 2                # thử lại khi lỗi hoặc clip không hợp lệ
+enrich = false             # true: nhờ LLM viết prompt cảnh chi tiết hơn từ visual_hint
+style = "vertical 9:16, cinematic documentary look, macro and nature footage, soft natural light, slow gentle camera movement, consistent muted natural color grade"
+negative = "no people, no faces, no text, no captions, no logos, no dialogue or speech, no medical equipment"
+
+[novelty]
+similarity_threshold = 0.45
+window = 40                # so với N video đăng gần nhất
+
+[disclosure]
+ai_vi = "Nội dung có dùng AI hỗ trợ (giọng đọc/hình ảnh). Thông tin mang tính tham khảo, không thay thế tư vấn của bác sĩ."
+affiliate_vi = "Link trong mô tả có thể là link affiliate: mình có thể nhận hoa hồng nếu bạn mua qua link."

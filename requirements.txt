@@ -1,0 +1,5 @@
+pyyaml>=6.0
+anthropic>=0.40        # chỉ cần khi dùng LLM (script/terms/review)
+requests>=2.31         # Pexels + HTTP TTS
+edge-tts>=6.1          # tuỳ chọn: provider tts = "edge"
+openpyxl>=3.1         # chỉ cần khi nhập file .xlsx
