@@ -10,26 +10,52 @@ def _lines(text, wrap):
     return textwrap.wrap(text, wrap) or [""]
 
 
+def _balanced_split(words, k, wrap, max_lines):
+    """Chia danh sách từ thành đúng k đoạn liên tiếp, mỗi đoạn vừa max_lines dòng,
+    sao cho đoạn dài nhất ngắn nhất có thể (chia đều). Trả None nếu không chia được."""
+    n = len(words)
+    if k > n:
+        return None
+    seg = lambda i, j: " ".join(words[i:j])
+    fits = lambda i, j: len(_lines(seg(i, j), wrap)) <= max_lines
+    INF = float("inf")
+    # best[g][j] = (độ dài đoạn dài nhất nhỏ nhất khi chia j từ đầu thành g đoạn, điểm cắt cuối)
+    best = [[(INF, -1)] * (n + 1) for _ in range(k + 1)]
+    best[0][0] = (0, -1)
+    for g in range(1, k + 1):
+        for j in range(g, n + 1):
+            for i in range(g - 1, j):
+                if best[g - 1][i][0] == INF or not fits(i, j):
+                    continue
+                cost = max(best[g - 1][i][0], len(seg(i, j)))
+                if cost < best[g][j][0]:
+                    best[g][j] = (cost, i)
+    if best[k][n][0] == INF:
+        return None
+    cuts, j = [], n
+    for g in range(k, 0, -1):
+        i = best[g][j][1]
+        cuts.append(seg(i, j))
+        j = i
+    return cuts[::-1]
+
+
 def split_chunks(text, wrap, max_lines=2):
     """Tách theo câu; chỉ chia nhỏ câu dài hơn max_lines dòng, chia ĐỀU để không có mảnh vụn."""
     sentences = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", text.strip()) if s.strip()]
     chunks = []
     for sent in sentences:
-        if len(_lines(sent, wrap)) <= max_lines:
+        n_lines = len(_lines(sent, wrap))
+        if n_lines <= max_lines:
             chunks.append(sent)
             continue
-        k = math.ceil(len(_lines(sent, wrap)) / max_lines)
-        target = math.ceil(len(sent) / k)
-        cur = ""
-        for w in sent.split():
-            cand = f"{cur} {w}".strip()
-            if cur and (len(cand) > target or len(_lines(cand, wrap)) > max_lines):
-                chunks.append(cur)
-                cur = w
-            else:
-                cur = cand
-        if cur:
-            chunks.append(cur)
+        words = sent.split()
+        k = math.ceil(n_lines / max_lines)
+        parts = None
+        while parts is None and k <= len(words):
+            parts = _balanced_split(words, k, wrap, max_lines)
+            k += 1
+        chunks.extend(parts or [sent])
     return chunks
 
 
