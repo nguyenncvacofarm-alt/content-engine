@@ -1,0 +1,32 @@
+# Thêm dịch vụ này vào CÙNG mạng Docker với n8n. KHÔNG có `ports:` => không mở ra internet;
+# n8n gọi qua http://content-engine:8100. CHƯA kiểm thử trên VPS của bạn (môi trường dựng repo không có Docker).
+#
+# Trước khi chạy:
+#   1. docker network ls          -> tìm tên mạng của n8n (thường <tên-thư-mục>_default, ví dụ n8n_default) và sửa `name:` bên dưới
+#   2. cd content-engine && cp config.example.toml config.toml   (file phải TỒN TẠI, nếu không Docker tạo nhầm thành thư mục)
+#   3. sửa config.toml:  [tts] provider = "vieneu"   vieneu_url = "http://host.docker.internal:8090"
+#   4. tạo mật khẩu:  echo "ENGINE_TOKEN=$(openssl rand -hex 32)" > .env   (cùng thư mục với file compose này)
+#      thêm vào .env nếu dùng: ANTHROPIC_API_KEY=...  PEXELS_API_KEY=...
+#   5. docker compose -f deploy/docker-compose.engine.yml up -d --build
+services:
+  content-engine:
+    build: ..
+    container_name: content-engine
+    restart: unless-stopped
+    environment:
+      ENGINE_TOKEN: ${ENGINE_TOKEN:?phải đặt ENGINE_TOKEN trong .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      PEXELS_API_KEY: ${PEXELS_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # để gọi VieNeu (cổng 8090 trên máy chủ)
+    volumes:
+      - ../state:/app/state
+      - ../storage:/app/storage
+      - ../assets:/app/assets
+      - ../policies:/app/policies
+      - ../config.toml:/app/config.toml:ro
+    networks: [n8n_net]
+networks:
+  n8n_net:
+    external: true
+    name: n8n_default   # SỬA theo kết quả `docker network ls`

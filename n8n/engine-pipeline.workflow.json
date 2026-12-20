@@ -1,0 +1,25 @@
+{
+  "name": "content-engine: tạo video và chờ kết quả (mẫu)",
+  "nodes": [
+    {"parameters": {}, "id": "n1", "name": "Chạy thử", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [0, 0]},
+    {"parameters": {"jsCode": "// Brief mẫu (từ cli.py DEMO_BRIEF). Thay bằng brief thật do planner/Claude tạo.\nreturn [{ json: { brief: {\n  id: 'demo-n8n', node: 'demo/n8n', question: 'Đông trùng hạ thảo có hoạt chất gì và bằng chứng nói gì?',\n  demand_evidence: 'DEMO', audience: 'người trưởng thành tò mò về thực phẩm bổ sung', thesis: ['Cordycepin được nghiên cứu nhiều', 'Bằng chứng chủ yếu tiền lâm sàng'],\n  differs_from: 'DEMO: video đầu tiên', language: 'vi', subject: 'cordyceps mushroom', target_seconds: 30, platforms: ['tiktok','youtube','facebook'], health: true, affiliate: false,\n  tags: ['dongtrunghathao'], sources: [{ id: 's1', title: 'DEMO: bài tổng quan', url: 'https://example.org/demo-review', year: 2023, summary: 'Tổng quan về cordycepin.' }],\n  script: { title: 'Đông trùng hạ thảo: nghiên cứu nói gì?', segments: [\n    { text: 'Đông trùng hạ thảo có thật sự tốt như quảng cáo không? Hãy xem bằng chứng.', claim_ids: [], visual_hint: 'mushroom forest' },\n    { text: 'Hoạt chất được nghiên cứu nhiều nhất là cordycepin, có trong nấm Cordyceps militaris.', claim_ids: ['c1'], visual_hint: 'mushroom closeup' },\n    { text: 'Tuy nhiên, phần lớn kết quả mới dừng ở thí nghiệm trên tế bào và động vật.', claim_ids: ['c2'], visual_hint: 'laboratory microscope' },\n    { text: 'Vì vậy hãy xem đây là thông tin tham khảo và hỏi bác sĩ nếu bạn đang điều trị bệnh.', claim_ids: [], visual_hint: 'nature' } ],\n    claims: [ { id: 'c1', text: 'Cordycepin được nghiên cứu nhiều', source_id: 's1', evidence_level: 'review', health: true },\n              { id: 'c2', text: 'Bằng chứng chủ yếu tiền lâm sàng', source_id: 's1', evidence_level: 'review', health: true } ] } },\n  config: {} } }];"}, "id": "n2", "name": "Brief mẫu", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [220, 0]},
+    {"parameters": {"method": "POST", "url": "http://content-engine:8100/tasks", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ brief: $json.brief, config: $json.config }) }}", "options": {}}, "id": "n3", "name": "Tạo task", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [440, 0]},
+    {"parameters": {"amount": 20, "unit": "seconds"}, "id": "n4", "name": "Chờ 20 giây", "type": "n8n-nodes-base.wait", "typeVersion": 1.1, "position": [660, 0], "webhookId": "engine-wait-1"},
+    {"parameters": {"url": "=http://content-engine:8100/tasks/{{ $('Tạo task').item.json.task_id }}", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "options": {}}, "id": "n5", "name": "Hỏi trạng thái", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [880, 0]},
+    {"parameters": {"conditions": {"options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict"}, "conditions": [{"id": "c1", "leftValue": "={{ ['awaiting_review','ready','blocked','failed','stopped','interrupted'].includes($json.state) }}", "rightValue": true, "operator": {"type": "boolean", "operation": "equals"}}], "combinator": "and"}, "options": {}}, "id": "n6", "name": "Xong chưa?", "type": "n8n-nodes-base.if", "typeVersion": 2.2, "position": [1100, 0]},
+    {"parameters": {"assignments": {"assignments": [
+      {"id": "a1", "name": "task_id", "value": "={{ $json.task_id }}", "type": "string"},
+      {"id": "a2", "name": "state", "value": "={{ $json.state }}", "type": "string"},
+      {"id": "a3", "name": "video_url", "value": "={{ 'http://content-engine:8100/tasks/' + $json.task_id + '/video' }}", "type": "string"},
+      {"id": "a4", "name": "review_hoac_ly_do", "value": "={{ JSON.stringify($json.result) }}", "type": "string"}]}, "options": {}}, "id": "n7", "name": "Tóm tắt", "type": "n8n-nodes-base.set", "typeVersion": 3.4, "position": [1320, -80]}
+  ],
+  "connections": {
+    "Chạy thử": {"main": [[{"node": "Brief mẫu", "type": "main", "index": 0}]]},
+    "Brief mẫu": {"main": [[{"node": "Tạo task", "type": "main", "index": 0}]]},
+    "Tạo task": {"main": [[{"node": "Chờ 20 giây", "type": "main", "index": 0}]]},
+    "Chờ 20 giây": {"main": [[{"node": "Hỏi trạng thái", "type": "main", "index": 0}]]},
+    "Hỏi trạng thái": {"main": [[{"node": "Xong chưa?", "type": "main", "index": 0}]]},
+    "Xong chưa?": {"main": [[{"node": "Tóm tắt", "type": "main", "index": 0}], [{"node": "Chờ 20 giây", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}

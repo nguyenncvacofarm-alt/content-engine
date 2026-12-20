@@ -1,0 +1,13 @@
+# pattern (regex, không phân biệt hoa thường) <TAB> severity (block|review) <TAB> lý do
+# Bộ khởi đầu, cần bạn rà soát/bổ sung theo ngách và quy định quảng cáo thực phẩm chức năng ở Việt Nam.
+chữa (khỏi|dứt điểm|hết)	block	hứa chữa bệnh
+(thay thế|thay|bỏ|ngừng|không cần)( uống| dùng)? thuốc	block	khuyến khích bỏ/thay điều trị
+100 ?% (hiệu quả|khỏi|an toàn)	block	cam kết tuyệt đối
+(cam kết|đảm bảo) (khỏi|hiệu quả|có kết quả)	block	cam kết kết quả
+(tôi|mình) là (bác sĩ|dược sĩ|chuyên gia y tế)	block	giả danh chuyên môn y tế
+với tư cách (là )?(bác sĩ|dược sĩ)	block	giả danh chuyên môn y tế
+đặc trị	block	tuyên bố điều trị
+(diệt|tiêu diệt|ngăn ngừa|phòng ngừa|ngừa) (tế bào )?ung thư	review	tuyên bố liên quan ung thư
+(giảm|hạ|ổn định) (đường huyết|huyết áp|mỡ máu)	review	tuyên bố tác dụng trên chỉ số bệnh
+(tăng cường|cải thiện) (miễn dịch|trí nhớ|chức năng (gan|thận|phổi))	review	tuyên bố tác dụng cần nguồn
+nghiên cứu (đã )?chứng minh	review	"chứng minh" cần dẫn nguồn và mức bằng chứng

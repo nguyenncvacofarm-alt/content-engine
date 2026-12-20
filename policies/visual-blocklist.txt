@@ -1,0 +1,10 @@
+# Áp cho VISUAL HINT / prompt cảnh gửi sang Flow (tiếng Anh). pattern <TAB> severity <TAB> lý do
+# block  = thay bằng cảnh trung tính và ghi lại; review = giữ nhưng bắt người duyệt xem.
+# Lý do: hình AI đóng vai bác sĩ/bệnh nhân/điều trị dễ bị coi là nhân vật AI nói về sức khỏe hoặc ám chỉ điều trị.
+\b(doctor|physician|nurse|surgeon|pharmacist|dentist)s?\b	block	hình nhân vật y tế
+\b(patient|patients)\b	block	hình bệnh nhân
+\b(hospital|clinic|operating room|emergency room)\b	block	bối cảnh điều trị
+\b(stethoscope|white coat|lab coat|syringe|injection|iv drip)\b	block	dụng cụ/trang phục y tế
+\b(before and after|miracle|cured?)\b	block	ám chỉ hiệu quả điều trị
+\b(pill|pills|tablet|tablets|capsule|capsules|supplement bottle)\b	review	hình sản phẩm dạng thuốc: xem có ám chỉ điều trị không
+\b(celebrity|president|politician|famous person)\b	block	người thật nổi tiếng

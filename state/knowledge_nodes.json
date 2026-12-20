@@ -1,0 +1,5 @@
+[
+  {"id": "cordyceps/overview", "title": "Đông trùng hạ thảo là gì (Ophiocordyceps sinensis vs Cordyceps militaris)", "requires": []},
+  {"id": "cordyceps/active-compounds", "title": "Hoạt chất chính: cordycepin, adenosine, polysaccharide", "requires": ["cordyceps/overview"]},
+  {"id": "cordyceps/evidence-limits", "title": "Bằng chứng nói gì và giới hạn của nó", "requires": ["cordyceps/active-compounds"]}
+]

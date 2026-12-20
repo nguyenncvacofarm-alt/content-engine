@@ -1,0 +1,8 @@
+# Điều kiện kiểm tra bằng máy. Chúng là tầng 1 (cứng); tầng LLM và người duyệt nằm ngoài file này.
+# Đây là bộ khởi đầu do tác giả repo chọn, KHÔNG phải bản sao chính thức của luật nền tảng.
+require_sources_for_health_claims: true
+require_ai_label: true
+require_affiliate_disclosure: true
+forbid_professional_persona: true
+min_segments: 3
+review_required_when_health: true

@@ -1,0 +1,5 @@
+# Danh sách trang để refresh.py theo dõi thay đổi hằng tháng.
+- {platform: youtube,  url: "https://support.google.com/youtube/answer/1311392"}
+- {platform: tiktok,   url: "https://www.tiktok.com/community-guidelines/en/integrity-authenticity/"}
+- {platform: tiktok,   url: "https://support.tiktok.com/en/using-tiktok/creating-videos/ai-generated-content"}
+- {platform: facebook, url: "https://creators.facebook.com/blog/combating-unoriginal-content"}
