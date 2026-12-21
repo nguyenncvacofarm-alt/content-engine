@@ -94,10 +94,11 @@ class FlowProvider(unittest.TestCase):
         self.assertIn("hết credit", str(cm.exception))
         self.assertEqual(set(self.task.read("flow_jobs.json")), {"seg01", "seg02"})  # đã xong thì giữ lại
 
-    def test_unwired_transport_gives_clear_error(self):
-        with self.assertRaises(StageError) as cm:
-            materials.pick(self.task, script(), {}, self.cfg)
-        self.assertIn("chưa nối", str(cm.exception))
+    def test_missing_api_key_gives_clear_error(self):
+        with mock.patch.dict("os.environ", {"FLOWBRIDGE_API_KEY": ""}):
+            with self.assertRaises(StageError) as cm:
+                materials.pick(self.task, script(), {}, self.cfg)
+        self.assertIn("FLOWBRIDGE_API_KEY", str(cm.exception))
 
 
 class FlowPipeline(unittest.TestCase):

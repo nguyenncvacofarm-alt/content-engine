@@ -17,6 +17,7 @@ services:
       ENGINE_TOKEN: ${ENGINE_TOKEN:?phải đặt ENGINE_TOKEN trong .env}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       PEXELS_API_KEY: ${PEXELS_API_KEY:-}
+      FLOWBRIDGE_API_KEY: ${FLOWBRIDGE_API_KEY:-}   # khoá của server flowbridge (lấy từ /opt/flowbridge-radar/.env)
     extra_hosts:
       - "host.docker.internal:host-gateway"   # để gọi VieNeu (cổng 8090 trên máy chủ)
     volumes:
