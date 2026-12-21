@@ -119,6 +119,7 @@ class Pipeline(unittest.TestCase):
 
     def test_end_to_end_with_bgm(self):
         bgm = ROOT / "assets" / "bgm" / "_test_tone.mp3"
+        bgm.parent.mkdir(parents=True, exist_ok=True)   # repo clone mới chưa có thư mục này (.gitkeep ẩn hay bị mất khi upload)
         subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=5", str(bgm)],
                        check=True, capture_output=True)
         self.ids.append("test-e2e")
