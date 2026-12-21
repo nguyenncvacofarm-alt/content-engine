@@ -76,6 +76,8 @@ def _pick_flow(task, script, cfg, flow):
                 dest.unlink(missing_ok=True)
                 try:
                     flow.generate_clip(info["prompt"], dest, seconds=fb["clip_seconds"], aspect=fb["aspect"])
+                except flowbridge.FlowNoRetry as e:   # đã gửi lệnh / cần người xử lý: KHÔNG thử lại (tránh trừ credit 2 lần)
+                    raise StageError(f"flowbridge dừng ở {sid}, không tự thử lại để tránh tốn credit: {e}") from e
                 except Exception as e:  # noqa: BLE001  (lỗi transport đủ loại)
                     last = str(e) or repr(e)
                     continue
