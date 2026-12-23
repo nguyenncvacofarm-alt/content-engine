@@ -16,7 +16,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import config, importers, ledger, pipeline, planner
+from . import compliance, config, importers, ledger, pipeline, planner
 from . import script as scriptmod
 from .state import Task
 from .util import StageError
@@ -90,6 +90,17 @@ class RerunIn(BaseModel):
 class ImportIn(BaseModel):
     kind: Optional[str] = None
     rows: list[dict]
+
+
+class CheckIn(BaseModel):
+    """Kiểm tra kịch bản ĐỒNG BỘ, không tạo task, không ghi file, không tốn credit (dùng cho n8n)."""
+    segments: list[dict]                                   # [{"text": "..."}]
+    claims: list[dict] = Field(default_factory=list)      # tuỳ chọn: {id, text, source_id, health}
+    sources: list[dict] = Field(default_factory=list)     # tuỳ chọn: {id, title, url}
+    health: bool = False
+    history: list[dict] = Field(default_factory=list)     # kịch bản đã làm trước đó: {id, text, sources?}
+    require_new_sources: bool = False                      # True: bắt buộc có nguồn mới so với history
+    update_of: Optional[str] = None
 
 
 class ScriptIn(BaseModel):
@@ -263,5 +274,25 @@ def create_app(token=None, start_worker=True):
     @app.get("/ledger", dependencies=[Depends(auth)])
     def get_ledger():
         return [{k: e.get(k) for k in ("id", "task", "node", "title", "sources")} for e in ledger.load()]
+
+    @app.post("/check", dependencies=[Depends(auth)])
+    def check_script_now(body: CheckIn):
+        """Cổng tuân thủ + chống lặp chạy riêng lẻ. Không đụng state/, storage/ hay sổ video đã đăng."""
+        segs = [{k: v for k, v in sg.items() if k in ("text", "claim_ids", "visual_hint")} for sg in body.segments]
+        try:
+            script = scriptmod.normalize({"segments": segs, "claims": body.claims})
+        except StageError as e:
+            raise HTTPException(422, str(e)) from e
+        brief = {"sources": body.sources, "health": body.health,
+                 # không đòi "nguồn mới" nếu người gọi không yêu cầu (video bếp không có URL nguồn)
+                 "update_of": body.update_of or (None if body.require_new_sources else "(không áp dụng)")}
+        entries = [{"id": str(h.get("id", f"h{i}")), "text": str(h.get("text", "")),
+                    "sources": list(h.get("sources", []))} for i, h in enumerate(body.history)]
+        res = compliance.check_script(script, brief, config.load(), entries=entries)
+        problems = [f"[{b.get('where', '?')}] {b.get('reason') or b.get('rule') or b.get('match') or b}" for b in res["blocked"]]
+        notes = [f"[{r.get('where', '?')}] {r.get('reason') or r.get('rule') or r.get('match') or r}" for r in res["review"]]
+        res["feedback"] = ("; ".join(problems) if problems else "")
+        res["review_notes"] = notes
+        return res
 
     return app
