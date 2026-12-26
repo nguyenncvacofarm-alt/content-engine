@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from engine.subtitle import ass_time, split_chunks  # noqa: E402  (chia câu đã được test của engine)
 
-FONT_DIRS = ["/usr/share/fonts/truetype/dejavu", str(ROOT / "assets" / "fonts")]
+FONT_DIRS = [str(ROOT / "assets" / "fonts"), "/usr/share/fonts/truetype/dejavu"]
 
 
 class Fail(Exception):
@@ -48,18 +48,59 @@ def balanced_lines(text, max_one_line=16):
     return [" ".join(words[:best]), " ".join(words[best:])]
 
 
+# Kiểu hiển thị. Màu ASS là &HAABBGGRR (AA=00 đặc, FF trong suốt). Kích thước là tỉ lệ theo chiều cao video.
+# BorderStyle 3 = nền hộp (màu hộp lấy từ OutlineColour). Font Be Vietnam Pro nằm trong assets/fonts.
+PRESETS = {
+    "classic": dict(
+        wrap=26, needs=(),
+        sub=dict(font="DejaVu Sans", bold=-1, size=0.0323, bs=1, outline=0.0021, shadow=1, color="&H00FFFFFF", box="&H00000000"),
+        head=dict(font="DejaVu Sans", bold=-1, size=0.0404, bs=1, outline=0.0031, shadow=2, color="&H0000E1FF", box="&H00000000"),
+        pop=False),
+    "box": dict(
+        wrap=24, needs=("BeVietnamPro-Bold.ttf", "BeVietnamPro-ExtraBold.ttf"),
+        sub=dict(font="Be Vietnam Pro", bold=-1, size=0.0345, bs=3, outline=0.0100, shadow=0, color="&H00FFFFFF", box="&H55000000"),
+        head=dict(font="Be Vietnam Pro ExtraBold", bold=0, size=0.0440, bs=3, outline=0.0120, shadow=0, color="&H00182535", box="&H0000D7FF"),
+        pop=False),
+    "bold": dict(
+        wrap=22, needs=("BeVietnamPro-ExtraBold.ttf", "BeVietnamPro-Black.ttf"),
+        sub=dict(font="Be Vietnam Pro ExtraBold", bold=0, size=0.0400, bs=1, outline=0.0065, shadow=2, color="&H00FFFFFF", box="&H00000000"),
+        head=dict(font="Be Vietnam Pro Black", bold=0, size=0.0540, bs=1, outline=0.0085, shadow=3, color="&H0000E1FF", box="&H00000000"),
+        pop=True),
+    # tiêu đề dạng nhãn vàng (kiểu box) + phụ đề chữ to viền dày (kiểu bold)
+    "mix": dict(
+        wrap=22, needs=("BeVietnamPro-ExtraBold.ttf", "BeVietnamPro-Bold.ttf"),
+        sub=dict(font="Be Vietnam Pro ExtraBold", bold=0, size=0.0400, bs=1, outline=0.0065, shadow=2, color="&H00FFFFFF", box="&H00000000"),
+        head=dict(font="Be Vietnam Pro ExtraBold", bold=0, size=0.0440, bs=3, outline=0.0120, shadow=0, color="&H00182535", box="&H0000D7FF"),
+        pop=True),
+}
+
+
+def pick_preset(name):
+    """Trả (tên thật dùng, preset, cảnh báo). Thiếu file font của kiểu được chọn thì lùi về 'classic' kèm cảnh báo."""
+    name = name if name in PRESETS else "classic"
+    missing = [f for f in PRESETS[name]["needs"] if not (ROOT / "assets" / "fonts" / f).is_file()]
+    if missing:
+        return "classic", PRESETS["classic"], f"thiếu font {', '.join(missing)} trong assets/fonts: dùng kiểu classic"
+    return name, PRESETS[name], None
+
+
+def _style(name, st, W, H, mv, side):
+    px = lambda v: max(1, round(H * v)) if v else 0
+    return (f"Style: {name},{st['font']},{px(st['size'])},{st['color']},&H000000FF,"
+            f"{st['box'] if st['bs'] == 3 else '&H00000000'},&H64000000,{st['bold']},0,0,0,100,100,0,0,{st['bs']},"
+            f"{px(st['outline'])},{st['shadow']},{2 if name == 'Sub' else 8},{side},{side},{mv},1")
+
+
 def build_ass(spec, total):
     """Trả (nội dung .ass, số cue). Thời lượng cảnh danh nghĩa được co giãn cho khớp tổng thời lượng video thật."""
     W, H = int(spec.get("width", 720)), int(spec.get("height", 1280))
     scenes = spec["scenes"]
     nominal = [max(0.5, float(s.get("duration") or 0)) for s in scenes]
     k = total / sum(nominal)
-    font = spec.get("font") or "DejaVu Sans"
-    fs = int(spec.get("font_size") or round(H * 0.0323))
-    wrap = int(spec.get("wrap_chars") or 26)
+    _, pr, _ = pick_preset(spec.get("style"))
+    wrap = int(spec.get("wrap_chars") or pr["wrap"])
     mv = int(spec.get("margin_v") or round(H * 0.135))
-    hs, hm = int(round(fs * 1.25)), int(round(H * 0.14))
-    outline = max(2, round(H * 0.0021))
+    hm, side = int(round(H * 0.14)), int(W * 0.035)
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -68,12 +109,13 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,{font},{fs},&H00FFFFFF,&H000000FF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,{outline},1,2,{int(W*0.035)},{int(W*0.035)},{mv},1
-Style: Head,{font},{hs},&H0000E1FF,&H000000FF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,{outline + 1},2,8,{int(W*0.035)},{int(W*0.035)},{hm},1
+{_style("Sub", pr["sub"], W, H, mv, side)}
+{_style("Head", pr["head"], W, H, hm, side)}
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
+    pop = r"{\fad(70,70)\fscx90\fscy90\t(0,140,\fscx100\fscy100)}" if pr["pop"] else ""
     lines, t0 = [], 0.0
     for sc, nd in zip(scenes, nominal):
         dur = nd * k
@@ -89,7 +131,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             for c in chunks:
                 d = (b - a) * len(c) / total_chars
                 txt = "\\N".join(balanced_lines(esc(c), wrap))
-                lines.append(f"Dialogue: 0,{ass_time(t)},{ass_time(t + d)},Sub,,0,0,0,,{txt}")
+                lines.append(f"Dialogue: 0,{ass_time(t)},{ass_time(t + d)},Sub,,0,0,0,,{pop}{txt}")
                 t += d
         t0 += dur
     return head + "\n".join(lines) + "\n", len(lines)
@@ -121,9 +163,13 @@ def run(spec):
     total = probe_duration(src)
     ass, n = build_ass(spec, total)
     warnings = []
-    w = font_warning(spec.get("font") or "DejaVu Sans")
+    chosen, _, w = pick_preset(spec.get("style"))
     if w:
         warnings.append(w)
+    elif chosen == "classic":
+        w = font_warning("DejaVu Sans")
+        if w:
+            warnings.append(w)
     if n == 0:
         raise Fail("NOTHING_TO_DRAW", "không có chữ nào để vẽ")
     stem = re.sub(r"\.mp4$", "", src)
