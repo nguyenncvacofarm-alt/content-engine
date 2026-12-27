@@ -75,9 +75,12 @@ PRESETS = {
 }
 
 
+DEFAULT_STYLE = "mix"
+
+
 def pick_preset(name):
     """Trả (tên thật dùng, preset, cảnh báo). Thiếu file font của kiểu được chọn thì lùi về 'classic' kèm cảnh báo."""
-    name = name if name in PRESETS else "classic"
+    name = name if name in PRESETS else DEFAULT_STYLE
     missing = [f for f in PRESETS[name]["needs"] if not (ROOT / "assets" / "fonts" / f).is_file()]
     if missing:
         return "classic", PRESETS["classic"], f"thiếu font {', '.join(missing)} trong assets/fonts: dùng kiểu classic"
