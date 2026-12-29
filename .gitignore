@@ -8,3 +8,4 @@ assets/bgm/*
 policies/.snapshots/
 __pycache__/
 *.pyc
+skills/mushroom-idea-engine/data/signals.json
